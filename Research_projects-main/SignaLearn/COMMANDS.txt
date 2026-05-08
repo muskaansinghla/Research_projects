@@ -1,0 +1,126 @@
+============================================================
+  SignaLearn - ALL COMMANDS REFERENCE
+============================================================
+
+------------------------------------------------------------
+STEP 0: SETUP (run once)
+------------------------------------------------------------
+
+# Navigate to project folder
+cd /home/projectwork/Desktop/SignaLearn
+
+# Install requirements system-wide (Linux lab PC)
+pip install -r requirements.txt
+
+# If your system Python is managed (Ubuntu 23.04+), use:
+pip install -r requirements.txt --break-system-packages
+
+# Or use pip3 explicitly if needed:
+pip3 install -r requirements.txt --break-system-packages
+
+------------------------------------------------------------
+STEP 1: TRAIN (all 3 datasets)
+------------------------------------------------------------
+
+# Train everything from scratch (all 3 datasets)
+python train.py --mode train --dataset all
+
+# Train only BHSig260 Bengali
+python train.py --mode train --dataset BHSig260_Bengali
+
+# Train only CEDAR
+python train.py --mode train --dataset CEDAR
+
+# Train only UTSig (Persian)
+python train.py --mode train --dataset UTSig
+
+------------------------------------------------------------
+STEP 2: RESUME TRAINING (if interrupted)
+------------------------------------------------------------
+
+# Resume automatically (checkpoints are saved, just re-run)
+# VGG19 weights + classifier PKLs are cached, resume continues
+python train.py --mode train --dataset all
+
+# Resume only VGG19 retrain but keep cached classifiers
+python train.py --mode train --dataset all --retrain_vgg
+
+# Retrain ONLY classifiers (keep VGG19 weights)
+python train.py --mode train --dataset all --retrain_clf
+
+# Force full retrain from scratch (everything)
+python train.py --mode train --dataset all --retrain_vgg --retrain_clf --force_reload
+
+------------------------------------------------------------
+STEP 3: TEST / EVALUATE (uses saved models)
+------------------------------------------------------------
+
+# Test all datasets (loads saved models, no retraining)
+python train.py --mode test --dataset all
+
+# Test specific dataset
+python train.py --mode test --dataset CEDAR
+python train.py --mode test --dataset BHSig260_Bengali
+python train.py --mode test --dataset UTSig
+
+------------------------------------------------------------
+STEP 4: VERIFY A SINGLE SIGNATURE IMAGE
+------------------------------------------------------------
+
+# Verify one image using CEDAR model (fastest, most reliable)
+python train.py --mode verify --dataset CEDAR --image /path/to/your/signature.png
+
+# Verify using BHSig260 Bengali model
+python train.py --mode verify --dataset BHSig260_Bengali --image /path/to/your/sig.tif
+
+# Verify using UTSig model
+python train.py --mode verify --dataset UTSig --image /path/to/your/signature.jpg
+
+# Example with desktop image
+python train.py --mode verify --dataset CEDAR --image /home/projectwork/Desktop/mysig.png
+
+------------------------------------------------------------
+STEP 5: SKIP SLOW t-SNE (faster run)
+------------------------------------------------------------
+
+python train.py --mode train --dataset all --skip_tsne
+
+------------------------------------------------------------
+OUTPUT FILES (saved in /home/projectwork/Desktop/SignaLearn_Output/)
+------------------------------------------------------------
+
+Per dataset folder (e.g. CEDAR/):
+  vgg19_finetuned.h5          - Saved VGG19 fine-tuned weights
+  feat_train.npy              - Cached train features
+  feat_test.npy               - Cached test features
+  img_train.npy               - Cached train images
+  img_test.npy                - Cached test images
+  scaler.pkl                  - Saved StandardScaler
+  clf_Random_Forest.pkl       - Saved Random Forest model
+  clf_XGBoost.pkl             - Saved XGBoost model
+  clf_*.pkl                   - All other classifier models
+  results_<DATASET>.csv       - Accuracy table with p-values
+  training_log.csv            - VGG19 training history
+  cm_*.png                    - Confusion matrices (all classifiers)
+  roc_*.png                   - ROC curves (all classifiers)
+  bar_*.png                   - Classifier accuracy bar chart
+  heatmap_*.png               - Feature importance heatmap (top 30)
+  top20_*.png                 - Top 20 feature importance bar chart
+  subject_*.png               - Subject-wise accuracy bar chart
+  subject_accs.json           - Subject-wise accuracy values
+  tsne_*.png                  - t-SNE feature visualisation
+
+------------------------------------------------------------
+NOTES
+------------------------------------------------------------
+
+- No virtual environment needed; runs directly on system Python
+- Training auto-resumes from last checkpoint; no data is lost
+- Each run appends to training_log.csv
+- First run is slow (downloads ImageNet weights ~550MB)
+- GPU is used automatically if CUDA available
+- CPU-only training also works (slower)
+- All results match the paper's methodology exactly
+- Recommended: Python 3.10, TensorFlow 2.10
+
+============================================================

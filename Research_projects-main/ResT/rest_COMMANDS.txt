@@ -1,0 +1,207 @@
+============================================================
+  ResT - ALL COMMANDS REFERENCE
+  Paper: Writer-Independent Offline Signature Verification
+         Using Local and Global Feature Fusion (Symmetry 2026)
+============================================================
+
+------------------------------------------------------------
+FOLDER STRUCTURE ON DESKTOP  (MUST EXIST BEFORE RUNNING)
+------------------------------------------------------------
+
+Desktop path: /home/projectwork/Desktop
+
+Your Data folder structure (already exists):
+
+/home/projectwork/Desktop/Data/
+├── CEDAR/
+│   ├── 1/
+│   │   ├── original_1_1.png      ← genuine (name must contain "original")
+│   │   ├── forgeries_1_1.png     ← forged  (name must contain "forg")
+│   │   └── ...
+│   ├── 2/
+│   └── ... (up to 55)
+│
+├── BHSig260/
+│   ├── BHSig260-Bengali/
+│   │   └── BHSig260-Bengali/
+│   │       ├── 1/
+│   │       │   ├── B-S-1-G-01.tif   ← genuine (no "-F-" in name)
+│   │       │   ├── B-S-1-F-01.tif   ← forged  (contains "-F-")
+│   │       │   └── ...
+│   │       └── ... (up to 100)
+│   └── BHSig260-Hindi/
+│       └── BHSig260-Hindi/
+│           ├── 1/
+│           │   ├── H-S-1-G-01.tif
+│           │   ├── H-S-1-F-01.tif
+│           │   └── ...
+│           └── ... (up to 160)
+│
+└── UTSig/   ← NOT used by this paper, ignored
+
+Place the ResT project files here:
+/home/projectwork/Desktop/ResT/
+├── rest_train.py
+├── rest_requirements.txt
+└── rest_COMMANDS.txt
+
+Output will be saved to:
+/home/projectwork/Desktop/ResT_Output/
+
+------------------------------------------------------------
+STEP 0: ONE-TIME SETUP
+------------------------------------------------------------
+
+# Navigate to the ResT folder
+cd /home/projectwork/Desktop/ResT
+
+# Install PyTorch (CUDA 11.8 — matches most lab GPUs)
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+
+# Install other dependencies
+pip install -r rest_requirements.txt --break-system-packages
+
+# If pip3 is needed instead:
+pip3 install -r rest_requirements.txt --break-system-packages
+
+# Verify GPU is detected (should print True):
+python3 -c "import torch; print('CUDA:', torch.cuda.is_available())"
+
+# Verify timm is installed (for ViT ImageNet-21k weights):
+python3 -c "import timm; print('timm version:', timm.__version__)"
+
+------------------------------------------------------------
+STEP 1: FULL PIPELINE  (train + evaluate + ablation)
+------------------------------------------------------------
+
+# All three datasets
+python3 rest_train.py --mode all --dataset all
+
+# Single dataset only
+python3 rest_train.py --mode all --dataset CEDAR
+python3 rest_train.py --mode all --dataset BHSig260_Bengali
+python3 rest_train.py --mode all --dataset BHSig260_Hindi
+
+------------------------------------------------------------
+STEP 2: RESUME TRAINING  (if interrupted mid-run)
+------------------------------------------------------------
+
+# Just re-run the SAME command — it auto-resumes from checkpoint
+python3 rest_train.py --mode all --dataset all
+
+# Per run, checkpoints are saved as:
+#   model_run0.pt ... model_run9.pt       (resume checkpoint)
+#   model_run0_best.pt ... model_run9_best.pt  (best weights)
+# Completed runs are tracked in run_results.json and auto-skipped.
+
+------------------------------------------------------------
+STEP 3: TRAIN ONLY  (no ablation)
+------------------------------------------------------------
+
+python3 rest_train.py --mode train --dataset all
+python3 rest_train.py --mode train --dataset CEDAR --skip_ablation
+
+------------------------------------------------------------
+STEP 4: ABLATION STUDY ONLY
+------------------------------------------------------------
+
+python3 rest_train.py --mode ablation --dataset CEDAR
+python3 rest_train.py --mode ablation --dataset BHSig260_Bengali
+python3 rest_train.py --mode ablation --dataset BHSig260_Hindi
+
+------------------------------------------------------------
+STEP 5: FORCE FULL RESTART  (ignore all saved checkpoints)
+------------------------------------------------------------
+
+python3 rest_train.py --mode all --dataset all --force_restart
+
+------------------------------------------------------------
+STEP 6: FASTER TESTING RUN  (fewer independent runs)
+------------------------------------------------------------
+
+# Use 3 runs instead of 10 (paper uses 10 for final results)
+python3 rest_train.py --mode all --dataset CEDAR --n_runs 3 --skip_ablation
+
+# Use 1 run for quick smoke-test (CPU-friendly)
+python3 rest_train.py --mode all --dataset CEDAR --n_runs 1 --skip_ablation
+
+------------------------------------------------------------
+OUTPUT FILES  (in /home/projectwork/Desktop/ResT_Output/)
+------------------------------------------------------------
+
+Per dataset folder (e.g., CEDAR/):
+  model_run0.pt              Checkpoint for run 0 (supports resume)
+  model_run0_best.pt         Best model weights for run 0
+  ...
+  model_run9.pt / _best.pt   Same for runs 1-9
+  run_results.json           All completed run results (auto-tracked)
+  results_<DATASET>.json     Summary stats (mean ± std)
+  results_<DATASET>.csv      Table with all 10 runs + mean + std
+  loss_run0_<DATASET>.png    Loss curves for run 0
+  ...
+  roc_<DATASET>.png          ROC curve (last run)
+  dist_<DATASET>.png         Feature distance distribution (Fig. 5)
+  frr_far_<DATASET>.png      FRR & FAR vs threshold curve
+  metrics_<DATASET>.png      Bar chart of ACC and AUC
+  runs_<DATASET>.png         Box plot of ACC/EER/AUC over 10 runs
+
+  ablation/
+    ablation_<DATASET>.csv   Ablation table (Table 4 equivalent)
+    ablation_<DATASET>.png   Ablation bar chart
+    abl_*.json               Per-config cached results
+    abl_*.pt                 Per-config model checkpoints
+
+Top-level:
+  final_summary.csv          Summary across all datasets
+
+------------------------------------------------------------
+PAPER EXPECTED RESULTS  (for verification)
+------------------------------------------------------------
+
+  CEDAR:
+    ACC = 92.88%   FRR = 7.26%   FAR = 6.97%
+    AUC = 97.75%   EER = 7.12%
+
+  BHSig260-Bengali:
+    ACC = 93.52%   FRR = 6.26%   FAR = 6.83%
+    EER = 6.54%
+
+  BHSig260-Hindi:
+    ACC = 93.98%   FRR = 6.35%   FAR = 6.72%
+    EER = 6.48%
+
+------------------------------------------------------------
+COMMON ERRORS & FIXES
+------------------------------------------------------------
+
+ERROR: "0 writers loaded"
+  → Data path is wrong or filenames don't match.
+  → Check that CEDAR/1/ contains files with "original" and "forg" in names.
+  → Check BHSig folders contain files with "-F-" (forged) or "-G-" (genuine).
+  → The script prints [DEBUG] info showing what it finds — check that output.
+
+ERROR: "num_samples should be a positive integer"
+  → Caused by 0 writers loaded (see above).
+
+ERROR: "vit_base_patch16_224_in21k not found" (timm)
+  → Update timm: pip install --upgrade timm --break-system-packages
+  → The script automatically tries multiple model names.
+
+ERROR: CUDA out of memory
+  → Reduce batch size: edit BATCH_SIZE = 16 (or 8) near top of rest_train.py
+
+ERROR: Permission denied on pip
+  → Always add --break-system-packages to pip commands.
+
+------------------------------------------------------------
+NOTES
+------------------------------------------------------------
+
+- No virtual environment needed; runs on system Python directly
+- First run downloads ViT ImageNet-21k weights via timm (~350MB)
+  and ResNet-18 ImageNet weights via torchvision (~45MB)
+- GPU (CUDA) used automatically if available; CPU works but is very slow
+- Recommended: Python 3.10+, PyTorch 2.x, CUDA 11.8+
+- Ablation uses 20 epochs (faster); main training uses 50 epochs
+
+============================================================
